@@ -1,0 +1,1183 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
+    <title>חברים מונדיאל</title>
+    <style>
+      :root {
+        --bg: #07101a;
+        --panel: rgba(16, 27, 45, 0.76);
+        --panel-strong: rgba(20, 35, 56, 0.92);
+        --line: rgba(255, 255, 255, 0.09);
+        --text: #f4f7fb;
+        --muted: #9ca9be;
+        --green: #61d39d;
+        --blue: #79a7ff;
+        --yellow: #f6c95f;
+        --red: #ff708b;
+        --shadow: 0 18px 40px rgba(0, 0, 0, 0.28);
+        --radius: 18px;
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; min-height: 100%; color: var(--text); font-family: system-ui, -apple-system, Segoe UI, Arial, sans-serif; }
+      body {
+        background:
+          radial-gradient(circle at top, rgba(34, 87, 132, 0.92) 0%, rgba(7, 16, 26, 0.98) 56%),
+          linear-gradient(180deg, #08111d, #06101a);
+        overflow-x: hidden;
+      }
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        opacity: 0.18;
+        background:
+          radial-gradient(circle at 20% 12%, rgba(97, 211, 157, 0.45), transparent 24%),
+          radial-gradient(circle at 80% 14%, rgba(121, 167, 255, 0.36), transparent 22%),
+          repeating-linear-gradient(135deg, rgba(255,255,255,0.05) 0 2px, transparent 2px 36px),
+          linear-gradient(180deg, transparent 0 46%, rgba(97,211,157,0.07) 46% 58%, transparent 58% 100%);
+        mix-blend-mode: screen;
+      }
+      button, input, select { font: inherit; }
+      button { cursor: pointer; border: 0; }
+      a { color: inherit; }
+      .wrap { max-width: 1160px; margin: 0 auto; padding: 12px 12px 88px; position: relative; z-index: 1; }
+      .panel, .card, .match, .player, .legend, .sheet, .modalPanel {
+        background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.025));
+        border: 1px solid var(--line);
+        box-shadow: var(--shadow);
+        backdrop-filter: blur(14px);
+      }
+      .panel { border-radius: 24px; padding: 14px; }
+      .topbar {
+        display: flex; gap: 12px; justify-content: space-between; align-items: center; position: relative; overflow: hidden;
+      }
+      .topbar::after {
+        content: "";
+        position: absolute;
+        inset: auto -14% -52% auto;
+        width: 300px; height: 300px; border-radius: 50%;
+        background: radial-gradient(circle, rgba(97,211,157,0.18), transparent 68%);
+      }
+      .brand { display: flex; gap: 12px; align-items: center; position: relative; z-index: 1; min-width: 0; }
+      .ball {
+        width: 52px; height: 52px; border-radius: 18px; display: grid; place-items: center;
+        font-size: 26px; color: #06101d; background: linear-gradient(135deg, var(--green), var(--blue));
+        box-shadow: 0 10px 24px rgba(97,211,157,0.24); flex: 0 0 auto;
+      }
+      h1, h2, h3, p { margin: 0; }
+      h1 { font-size: 1.22rem; }
+      .sub { color: var(--muted); margin-top: 3px; line-height: 1.35; font-size: .93rem; }
+      .topActions { display: flex; gap: 8px; align-items: center; position: relative; z-index: 1; }
+      .chipBtn {
+        display: inline-flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 999px;
+        background: rgba(255,255,255,0.06); color: var(--text); border: 1px solid var(--line);
+      }
+      .chipBtn strong { font-size: .95rem; }
+      .iconBtn {
+        width: 42px; height: 42px; border-radius: 14px; display: grid; place-items: center;
+        background: rgba(255,255,255,0.06); color: var(--text); border: 1px solid var(--line);
+      }
+      .grid { display: grid; gap: 12px; }
+      .heroBoxes { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 12px; }
+      .heroBox {
+        padding: 14px; border-radius: 18px; background: rgba(255,255,255,0.04); border: 1px solid var(--line);
+        min-height: 80px; display: flex; flex-direction: column; justify-content: space-between;
+      }
+      .heroBox .label { color: var(--muted); font-size: .84rem; line-height: 1.2; }
+      .heroBox .value { font-size: 1.35rem; font-weight: 800; margin-top: 8px; }
+      .heroBox .note { color: var(--muted); font-size: .82rem; margin-top: 2px; }
+      .layout { display: grid; gap: 12px; margin-top: 12px; }
+      .card { border-radius: var(--radius); padding: 14px; }
+      .sectionTitle { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 12px; }
+      .sectionTitle small { color: var(--muted); line-height: 1.35; }
+      .matchList, .leaderboard, .resultsList, .guessPool { display: grid; gap: 10px; }
+      .match {
+        border-radius: 20px; padding: 12px; position: relative; overflow: hidden;
+        transition: box-shadow .2s ease, border-color .2s ease, transform .2s ease;
+        background: linear-gradient(180deg, rgba(255,255,255,0.07), rgba(255,255,255,0.03));
+      }
+      .match::before {
+        content: "";
+        position: absolute; inset: 0;
+        background: linear-gradient(90deg, rgba(97,211,157,0.08), transparent 30%, transparent 70%, rgba(121,167,255,0.08));
+        pointer-events: none;
+      }
+      .match > * { position: relative; z-index: 1; }
+      .match.picked {
+        border-color: rgba(97, 211, 157, 0.34);
+        box-shadow: 0 0 0 1px rgba(97, 211, 157, 0.16), 0 0 24px rgba(97, 211, 157, 0.12), var(--shadow);
+      }
+      .match.live {
+        border-color: rgba(246, 201, 95, 0.35);
+      }
+      .matchHeader { display: flex; justify-content: space-between; align-items: start; gap: 10px; }
+      .matchMetaRow { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; color: var(--muted); font-size: .86rem; line-height: 1.35; }
+      .pill {
+        display: inline-flex; align-items: center; gap: 6px; padding: 7px 10px; border-radius: 999px;
+        background: rgba(255,255,255,0.05); border: 1px solid var(--line); color: var(--text); font-size: .82rem;
+      }
+      .pill.green { background: rgba(97,211,157,0.12); color: #c4f8e0; }
+      .pill.blue { background: rgba(121,167,255,0.12); color: #dfe9ff; }
+      .pill.yellow { background: rgba(246,201,95,0.12); color: #ffeab6; }
+      .pill.red { background: rgba(255,112,139,0.12); color: #ffc3cf; }
+      .matchTeams {
+        display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; margin-top: 12px;
+      }
+      .teamBlock { display: flex; align-items: center; gap: 10px; min-width: 0; }
+      .teamPick {
+        cursor: pointer; padding: 8px; border-radius: 18px; border: 1px solid transparent;
+        transition: background .18s ease, border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+        -webkit-touch-callout: none; user-select: none;
+      }
+      .teamPick:active, .drawPick:active { transform: scale(.98); }
+      .teamPick.active {
+        background: rgba(97,211,157,0.12); border-color: rgba(97,211,157,0.38);
+        box-shadow: 0 0 0 1px rgba(97,211,157,0.12), 0 0 20px rgba(97,211,157,0.12);
+      }
+      .teamBadge {
+        width: 42px; height: 42px; border-radius: 14px; display: grid; place-items: center;
+        background: rgba(255,255,255,0.08); border: 1px solid var(--line); font-size: 18px; flex: 0 0 auto;
+      }
+      .teamText { display: grid; gap: 2px; min-width: 0; }
+      .teamText strong { font-size: 1.05rem; }
+      .teamText small { color: var(--muted); font-size: .82rem; }
+      .vsOrb {
+        width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; flex: 0 0 auto;
+        background: linear-gradient(135deg, var(--green), var(--blue)); color: #06101d; font-weight: 800;
+        box-shadow: 0 10px 20px rgba(97,211,157,0.2);
+      }
+      .drawPick { cursor: pointer; border: 1px solid transparent; -webkit-touch-callout: none; user-select: none; }
+      .drawPick.active { box-shadow: 0 0 0 2px rgba(97,211,157,0.34), 0 0 22px rgba(97,211,157,0.16); }
+      .pickHint { margin-top: 10px; color: var(--muted); font-size: .82rem; line-height: 1.35; }
+      .pickSummary { margin-top: 10px; display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+      .guessToggle {
+        margin-top: 12px; display: inline-flex; align-items: center; gap: 8px; padding: 8px 11px; border-radius: 999px;
+        background: rgba(255,255,255,0.06); border: 1px solid var(--line); color: var(--text);
+      }
+      details.guess { margin-top: 10px; }
+      details.guess > summary {
+        list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
+      }
+      details.guess > summary::-webkit-details-marker { display: none; }
+      .guessBox {
+        margin-top: 10px; padding: 10px; border-radius: 16px;
+        background: rgba(8, 17, 29, 0.34); border: 1px solid var(--line);
+      }
+      .quickRow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+      .quickBtn {
+        padding: 10px 8px; border-radius: 14px; border: 1px solid var(--line); background: rgba(255,255,255,0.05);
+        color: var(--text); min-height: 46px; display: grid; gap: 2px; place-items: center;
+      }
+      .quickBtn.active {
+        background: rgba(97,211,157,0.14);
+        border-color: rgba(97,211,157,0.35);
+        box-shadow: 0 0 0 1px rgba(97,211,157,0.12), 0 0 18px rgba(97,211,157,0.11);
+      }
+      .quickBtn strong { font-size: .9rem; }
+      .quickBtn small { color: var(--muted); font-size: .76rem; }
+      .scoreRow { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+      .field { display: grid; gap: 6px; }
+      .field label { color: var(--muted); font-size: .82rem; }
+      .field input, .field select, .field textarea {
+        width: 100%; color: var(--text); background: rgba(8,17,29,0.76); border: 1px solid var(--line);
+        border-radius: 14px; padding: 11px 12px; outline: none;
+      }
+      .field textarea { resize: vertical; min-height: 86px; }
+      .statusLine {
+        display: flex; justify-content: space-between; gap: 8px; margin-top: 10px; color: var(--muted); font-size: .84rem;
+      }
+      .compactResult {
+        border-radius: 14px; padding: 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px;
+        background: rgba(255,255,255,0.04); border: 1px solid var(--line);
+      }
+      .compactResult .names { display: grid; gap: 2px; }
+      .compactResult .names strong { font-size: .97rem; }
+      .compactResult .names span { color: var(--muted); font-size: .84rem; }
+      .leaderRow, .choiceRow { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
+      .avatar { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,0.08); }
+      .muted { color: var(--muted); }
+      .footer { color: var(--muted); font-size: .86rem; padding: 8px 4px 0; }
+      .bottomNav {
+        position: fixed; left: 50%; bottom: 0; transform: translateX(-50%);
+        width: min(980px, calc(100% - 16px)); z-index: 50;
+        padding: 10px; border-radius: 18px 18px 0 0;
+        background: rgba(8, 16, 27, 0.9); border: 1px solid var(--line); border-bottom: 0;
+        box-shadow: 0 -18px 28px rgba(0,0,0,.24); backdrop-filter: blur(16px);
+      }
+      .navRow { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+      .navBtn {
+        min-height: 44px; border-radius: 14px; border: 1px solid var(--line); background: rgba(255,255,255,0.04);
+        color: var(--text); display: grid; place-items: center; padding: 8px; text-align: center;
+      }
+      .navBtn small { display: block; color: var(--muted); font-size: .72rem; }
+      .navBtn strong { display: block; font-size: .9rem; }
+      .navBtn.active { background: rgba(97,211,157,0.14); border-color: rgba(97,211,157,0.3); }
+      .modal { position: fixed; inset: 0; z-index: 100; display: none; align-items: end; justify-content: center; padding: 14px; background: rgba(4, 9, 16, 0.55); }
+      .modal.open { display: flex; }
+      .modalPanel {
+        width: min(720px, 100%); max-height: calc(100vh - 28px); overflow: auto;
+        border-radius: 22px; background: rgba(11, 19, 31, 0.96);
+      }
+      .sheet { border-radius: 22px; padding: 14px; background: rgba(11, 19, 31, 0.96); }
+      .sheetTop { display: flex; justify-content: space-between; gap: 10px; align-items: start; margin-bottom: 12px; }
+      .sheetTop h2 { font-size: 1.08rem; }
+      .sheetTop p { color: var(--muted); margin-top: 3px; font-size: .9rem; line-height: 1.4; }
+      .sheetActions { display: flex; gap: 8px; align-items: center; }
+      .closeBtn, .primaryBtn, .ghostBtn {
+        padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line); color: var(--text); background: rgba(255,255,255,0.05);
+      }
+      .primaryBtn { background: linear-gradient(135deg, var(--green), var(--blue)); color: #06101d; font-weight: 800; border: 0; }
+      .toggleGroup { display: flex; gap: 8px; flex-wrap: wrap; }
+      .toggleGroup button { padding: 10px 12px; border-radius: 999px; background: rgba(255,255,255,0.05); border: 1px solid var(--line); color: var(--text); }
+      .toggleGroup button.active { background: rgba(97,211,157,0.15); border-color: rgba(97,211,157,0.3); }
+      .inviteBox {
+        direction: ltr; text-align: left; word-break: break-all; padding: 12px; border-radius: 14px;
+        background: rgba(8,17,29,0.72); border: 1px solid var(--line); color: #dfe9ff; font-size: .9rem;
+      }
+      .topGlow { border-radius: 999px; padding: 6px 10px; background: rgba(97,211,157,0.12); color: #c4f8e0; border: 1px solid rgba(97,211,157,0.18); font-size: .82rem; }
+      .hidden { display: none !important; }
+      .layout.twoCol { display: grid; gap: 12px; }
+      @media (min-width: 900px) {
+        .heroBoxes { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        .layout.twoCol { grid-template-columns: 1.2fr 0.8fr; align-items: start; }
+      }
+      @media (max-width: 540px) {
+        .topbar { flex-direction: column; align-items: start; }
+        .topActions { width: 100%; justify-content: space-between; }
+        .matchTeams { grid-template-columns: 1fr auto 1fr; }
+        .teamBlock { min-width: 0; }
+        .teamText strong { font-size: 1rem; }
+        .sectionTitle { flex-direction: column; align-items: start; }
+        .heroBoxes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="panel topbar">
+        <div class="brand">
+          <div class="ball">⚽</div>
+          <div>
+            <h1>חברים מונדיאל</h1>
+            <p class="sub">לוח ניחושים פשוט, חי ומהיר — בלי עומס מיותר על הדשבורד.</p>
+          </div>
+        </div>
+        <div class="topActions">
+          <button class="chipBtn" id="profileChip" title="הגדרות שחקן">
+            <span>👤</span>
+            <div style="text-align:right">
+              <strong id="currentUserLabel">Chen</strong>
+              <div class="muted" style="font-size:.76rem">לחץ לשם ולהגדרות</div>
+            </div>
+          </button>
+          <button class="iconBtn" id="openInviteBtn" title="הזמנת חברים">🔗</button>
+          <button class="iconBtn" id="openSettingsBtn" title="הגדרות">⚙️</button>
+          <button class="iconBtn" id="openLeaderboardBtn" title="טבלה">🏆</button>
+        </div>
+      </header>
+
+      <section class="grid heroBoxes" aria-label="סיכום מהיר">
+        <div class="heroBox"><div class="label">משחקים קרובים</div><div class="value" id="heroUpcoming">0</div><div class="note">ב־24 השעות הקרובות</div></div>
+        <div class="heroBox"><div class="label">הנקודות שלך</div><div class="value" id="heroPoints">0</div><div class="note">מהניחושים שכבר נסגרו</div></div>
+        <div class="heroBox"><div class="label">משחקים שהסתיימו</div><div class="value" id="heroFinished">0</div><div class="note">עם תוצאות וניקוד</div></div>
+        <div class="heroBox"><div class="label">שחקנים בקבוצה</div><div class="value" id="heroPlayers">0</div><div class="note">כולם על אותו לוח</div></div>
+      </section>
+
+      <div class="layout twoCol">
+        <main class="grid">
+          <section class="card" id="upcomingSection">
+            <div class="sectionTitle">
+              <div>
+                <h2>משחקים צפויים</h2>
+                <small>כרטיסים קלים: דגלים, קיצורי שמות, זמן, מיקום ואצטדיון</small>
+              </div>
+            </div>
+            <div class="matchList" id="upcomingList"></div>
+          </section>
+
+          <section class="card" id="guessesSection">
+            <div class="sectionTitle">
+              <div>
+                <h2>הניחושים של כולם</h2>
+                <small>מרוכז כאן — לא בתוך כל כרטיס</small>
+              </div>
+            </div>
+            <div class="guessPool" id="guessPool"></div>
+          </section>
+
+          <section class="card" id="finishedSection">
+            <div class="sectionTitle">
+              <div>
+                <h2>תוצאות אחרונות</h2>
+                <small>מה הסתיים, ומה יצא מכל זה</small>
+              </div>
+            </div>
+            <div class="resultsList" id="finishedList"></div>
+          </section>
+        </main>
+
+        <aside class="grid">
+          <section class="card">
+            <div class="sectionTitle">
+              <div>
+                <h2>תזכורת קצרה</h2>
+                <small>חוק האפליקציה ב־1 שורה</small>
+              </div>
+            </div>
+            <div class="legend">
+              <p>מנחשים מהר, נראים נקי, והשם שלך יופיע כמו שבחרת — בשם אמיתי או בכינוי.</p>
+            </div>
+          </section>
+          <section class="card">
+            <div class="sectionTitle">
+              <div>
+                <h2>הזמנת חברים</h2>
+                <small>שלח קישור, וכל שחקן יוצר לעצמו פרופיל</small>
+              </div>
+            </div>
+            <div class="legend">
+              <p>הקישור עובד לכל מי שמחובר לאותה רשת. אפשר להעתיק או לשלוח ישר ב־WhatsApp.</p>
+            </div>
+            <button class="primaryBtn" id="openInviteBtn2" style="width:100%; margin-top:10px;">פתח הזמנה</button>
+          </section>
+          <section class="card">
+            <div class="sectionTitle">
+              <div>
+                <h2>סיכום הטבלה</h2>
+                <small>לחיצה תפתח חלון מלא עם לוח ההובלה</small>
+              </div>
+            </div>
+            <div class="legend">
+              <p>כדי לא להעמיס על הדשבורד, הטבלה המלאה נפתחת בחלון נפרד דרך האייקון למעלה.</p>
+            </div>
+            <button class="primaryBtn" id="openLeaderboardBtn2" style="width:100%; margin-top:10px;">פתח טבלת ניחוש</button>
+          </section>
+        </aside>
+      </div>
+
+      <p class="footer">הנתונים נשמרים ב־SQLite משותף. לוח המשחקים נטען מפרסום FIFA הרשמי; זמני UTC מיובאים ממקור מכונה תואם כדי להציג שעה מקומית.</p>
+    </div>
+
+    <nav class="bottomNav" aria-label="ניווט תחתון">
+      <div class="navRow">
+        <button class="navBtn active" data-nav="#upcomingSection"><strong>משחקים</strong><small>קרובים</small></button>
+        <button class="navBtn" data-nav="#guessesSection"><strong>ניחושים</strong><small>מרוכזים</small></button>
+        <button class="navBtn" id="navLeaderboard"><strong>טבלה</strong><small>חלון</small></button>
+        <button class="navBtn" id="navInvite"><strong>🔗</strong><small>הזמנה</small></button>
+        <button class="navBtn" id="navSettings"><strong>⚙️</strong><small>הגדרות</small></button>
+      </div>
+    </nav>
+
+    <div class="modal" id="leaderModal" aria-hidden="true">
+      <div class="modalPanel">
+        <div class="sheet">
+          <div class="sheetTop">
+            <div>
+              <h2>טבלת ניחוש</h2>
+              <p>כאן רואים מי מוביל, כמה ניחושים מדויקים יש, וכמה נקודות צבר כל שחקן.</p>
+            </div>
+            <div class="sheetActions">
+              <button class="closeBtn" data-close="leaderModal">סגור</button>
+            </div>
+          </div>
+          <div class="leaderboard" id="leaderboard"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal" id="inviteModal" aria-hidden="true">
+      <div class="modalPanel">
+        <div class="sheet">
+          <div class="sheetTop">
+            <div>
+              <h2>הזמנת חברים</h2>
+              <p>שלח את הקישור הזה לחברים. כשנכנסים ממנו הם יקבלו מסך הצטרפות עם שם ושחקן חדש.</p>
+            </div>
+            <div class="sheetActions">
+              <button class="closeBtn" data-close="inviteModal">סגור</button>
+            </div>
+          </div>
+          <div class="grid" style="gap:12px">
+            <div class="inviteBox" id="inviteUrl">—</div>
+            <div class="sheetActions" style="flex-wrap:wrap">
+              <button class="primaryBtn" id="copyInviteBtn">העתק קישור</button>
+              <button class="ghostBtn" id="whatsappInviteBtn">שלח ב־WhatsApp</button>
+              <button class="ghostBtn" id="nativeShareBtn">שיתוף מהטלפון</button>
+            </div>
+            <p class="muted" id="inviteCopyStatus" style="font-size:.86rem"></p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal" id="joinModal" aria-hidden="true">
+      <div class="modalPanel">
+        <div class="sheet">
+          <div class="sheetTop">
+            <div>
+              <h2>הצטרפות לקבוצת המונדיאל</h2>
+              <p>ברוך הבא! הכנס שם, וניצור לך שחקן חדש בלוח המשותף.</p>
+            </div>
+          </div>
+          <div class="grid" style="gap:12px">
+            <label class="field">
+              <label>שם להצגה</label>
+              <input id="joinName" type="text" placeholder="לדוגמה: אורי" autocomplete="name" />
+            </label>
+            <label class="field">
+              <label>כינוי אופציונלי</label>
+              <input id="joinNickname" type="text" placeholder="אפשר להשאיר ריק" />
+            </label>
+            <div class="sheetActions" style="justify-content:space-between">
+              <button class="ghostBtn" data-close="joinModal">לא עכשיו</button>
+              <button class="primaryBtn" id="joinCreateBtn">הצטרף למשחק</button>
+            </div>
+            <p class="muted" id="joinStatus" style="font-size:.86rem"></p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal" id="scoreModal" aria-hidden="true">
+      <div class="modalPanel">
+        <div class="sheet">
+          <div class="sheetTop">
+            <div>
+              <h2 id="scoreModalTitle">תוצאה לניחוש</h2>
+              <p>לחיצה ארוכה על קבוצה פותחת את החלון הזה. שינוי במספרים נשמר מיד.</p>
+            </div>
+            <div class="sheetActions">
+              <button class="closeBtn" data-close="scoreModal">סגור</button>
+            </div>
+          </div>
+          <div class="scoreRow">
+            <label class="field">
+              <label id="scoreHomeLabel">בית</label>
+              <input id="scoreHomeInput" type="number" min="0" inputmode="numeric" />
+            </label>
+            <label class="field">
+              <label id="scoreAwayLabel">חוץ</label>
+              <input id="scoreAwayInput" type="number" min="0" inputmode="numeric" />
+            </label>
+          </div>
+          <p class="muted" style="margin-top:10px; font-size:.86rem">אין כפתור שמירה — התוצאה והבחירה מתעדכנות אוטומטית.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal" id="settingsModal" aria-hidden="true">
+      <div class="modalPanel">
+        <div class="sheet">
+          <div class="sheetTop">
+            <div>
+              <h2>הגדרות שחקן</h2>
+              <p>בחר איך השם יופיע: בשם אמיתי או בכינוי, ועדכן את הפרטים האישיים שלך.</p>
+            </div>
+            <div class="sheetActions">
+              <button class="closeBtn" data-close="settingsModal">סגור</button>
+            </div>
+          </div>
+
+          <div class="grid" style="gap:12px">
+            <label class="field">
+              <label>השם שלך</label>
+              <input id="profileName" type="text" placeholder="השם שיופיע בפרופיל" />
+            </label>
+            <label class="field">
+              <label>כינוי</label>
+              <input id="profileNickname" type="text" placeholder="כינוי להצגה" />
+            </label>
+            <div class="field">
+              <label>להציג ניחושים בשם</label>
+              <div class="toggleGroup" id="publishModeGroup">
+                <button type="button" data-mode="real">השם האמיתי</button>
+                <button type="button" data-mode="nickname">הכינוי</button>
+              </div>
+            </div>
+            <label class="field">
+              <label>אייקון</label>
+              <input id="profileAvatar" type="text" maxlength="2" placeholder="⚽" />
+            </label>
+            <div class="sheetActions" style="justify-content:space-between; margin-top:4px;">
+              <div class="muted" style="font-size:.85rem">כל שינוי נשמר מיד.</div>
+              <button class="primaryBtn" id="saveProfileBtn">שמירה</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const USER_KEY = 'worldcup-friends-current-user';
+      const TOKEN_KEY = 'worldcup-friends-member-token';
+      const CLOUD_STATE_URL = 'https://jsonblob.com/api/jsonBlob/019ec260-28f8-7d49-b55c-bd0395ee689c';
+      const state = {
+        group: { invite: 'WC26' },
+        members: [],
+        matches: [],
+        bets: {},
+        activity: [],
+        serverTime: null,
+      };
+      const joinParams = new URLSearchParams(location.search);
+      const isInviteVisit = joinParams.has('join');
+      const localProfile = {
+        memberId: localStorage.getItem(USER_KEY) || '',
+        memberToken: localStorage.getItem(TOKEN_KEY) || '',
+        publishMode: 'real',
+      };
+      let settingsDirty = false;
+      let activeScoreMatchId = null;
+      let scoreSaveTimer = null;
+      let longPressTimer = null;
+      let longPressFired = false;
+      const $ = (id) => document.getElementById(id);
+      const fmt = new Intl.NumberFormat('he-IL');
+
+      function escapeHtml(value) {
+        return String(value)
+          .replaceAll('&', '&amp;')
+          .replaceAll('<', '&lt;')
+          .replaceAll('>', '&gt;')
+          .replaceAll('"', '&quot;')
+          .replaceAll("'", '&#39;');
+      }
+      const TEAM_NAMES = {
+          "MEX": "מקסיקו",
+          "RSA": "דרום אפריקה",
+          "KOR": "קוריאה הדרומית",
+          "CZE": "צ׳כיה",
+          "CAN": "קנדה",
+          "BIH": "בוסניה והרצגובינה",
+          "USA": "ארצות הברית",
+          "PAR": "פרגוואי",
+          "HAI": "האיטי",
+          "SCO": "סקוטלנד",
+          "AUS": "אוסטרליה",
+          "TUR": "טורקיה",
+          "BRA": "ברזיל",
+          "MAR": "מרוקו",
+          "QAT": "קטאר",
+          "SUI": "שווייץ",
+          "CIV": "חוף השנהב",
+          "ECU": "אקוודור",
+          "GER": "גרמניה",
+          "CUW": "קוראסאו",
+          "NED": "הולנד",
+          "JPN": "יפן",
+          "SWE": "שוודיה",
+          "TUN": "תוניסיה",
+          "KSA": "ערב הסעודית",
+          "URU": "אורוגוואי",
+          "ESP": "ספרד",
+          "CPV": "כף ורדה",
+          "IRN": "איראן",
+          "NZL": "ניו זילנד",
+          "BEL": "בלגיה",
+          "EGY": "מצרים",
+          "FRA": "צרפת",
+          "SEN": "סנגל",
+          "IRQ": "עיראק",
+          "NOR": "נורווגיה",
+          "ARG": "ארגנטינה",
+          "ALG": "אלג׳יריה",
+          "AUT": "אוסטריה",
+          "JOR": "ירדן",
+          "GHA": "גאנה",
+          "PAN": "פנמה",
+          "ENG": "אנגליה",
+          "CRO": "קרואטיה",
+          "POR": "פורטוגל",
+          "COD": "קונגו DR",
+          "UZB": "אוזבקיסטן",
+          "COL": "קולומביה",
+          "GRO": "Group A runners-up",
+          "WIN": "Winner Match 74",
+          "LOS": "Loser Match 101"
+};
+      const TEAM_FLAGS = {
+          "MEX": "🇲🇽",
+          "RSA": "🇿🇦",
+          "KOR": "🇰🇷",
+          "CZE": "🇨🇿",
+          "CAN": "🇨🇦",
+          "BIH": "🇧🇦",
+          "USA": "🇺🇸",
+          "PAR": "🇵🇾",
+          "HAI": "🇭🇹",
+          "SCO": "🏴",
+          "AUS": "🇦🇺",
+          "TUR": "🇹🇷",
+          "BRA": "🇧🇷",
+          "MAR": "🇲🇦",
+          "QAT": "🇶🇦",
+          "SUI": "🇨🇭",
+          "CIV": "🇨🇮",
+          "ECU": "🇪🇨",
+          "GER": "🇩🇪",
+          "CUW": "🇨🇼",
+          "NED": "🇳🇱",
+          "JPN": "🇯🇵",
+          "SWE": "🇸🇪",
+          "TUN": "🇹🇳",
+          "KSA": "🇸🇦",
+          "URU": "🇺🇾",
+          "ESP": "🇪🇸",
+          "CPV": "🇨🇻",
+          "IRN": "🇮🇷",
+          "NZL": "🇳🇿",
+          "BEL": "🇧🇪",
+          "EGY": "🇪🇬",
+          "FRA": "🇫🇷",
+          "SEN": "🇸🇳",
+          "IRQ": "🇮🇶",
+          "NOR": "🇳🇴",
+          "ARG": "🇦🇷",
+          "ALG": "🇩🇿",
+          "AUT": "🇦🇹",
+          "JOR": "🇯🇴",
+          "GHA": "🇬🇭",
+          "PAN": "🇵🇦",
+          "ENG": "🏴",
+          "CRO": "🇭🇷",
+          "POR": "🇵🇹",
+          "COD": "🇨🇩",
+          "UZB": "🇺🇿",
+          "COL": "🇨🇴",
+          "GRO": "⚽",
+          "WIN": "⚽",
+          "LOS": "⚽"
+};
+      function teamName(code) { return TEAM_NAMES[code] || code; }
+      function teamShort(code) { return code; }
+      function teamFlag(code) { return TEAM_FLAGS[code] || '⚽'; }
+      function statusLabel(status) {
+        return ({ scheduled: 'פתוח', live: 'חי', finished: 'הסתיים' }[status]) || status;
+      }
+      function nowMs() { return state.serverTime ? new Date(state.serverTime).getTime() : Date.now(); }
+      function parseGoals(score) {
+        const [h, a] = String(score || '').split('-').map((n) => Number(n));
+        return { h: Number.isFinite(h) ? h : 0, a: Number.isFinite(a) ? a : 0 };
+      }
+      function timeUntil(iso) {
+        const diff = new Date(iso).getTime() - nowMs();
+        if (diff <= 0) return 'כבר התחיל';
+        const h = Math.floor(diff / 3600000);
+        const m = Math.floor((diff % 3600000) / 60000);
+        return h > 0 ? `עוד ${h} שעות ו־${m} דקות` : `עוד ${m} דקות`;
+      }
+      function betFor(matchId, memberId = localProfile.memberId) {
+        return state.bets?.[matchId]?.[memberId] || null;
+      }
+      function isBettable(match) { return match.status !== 'finished'; }
+      function displayName(member) {
+        if (!member) return '—';
+        if ((member.publishMode || 'real') === 'nickname') return member.nickname || member.name;
+        return member.name;
+      }
+      function currentProfile() {
+        return state.members.find((m) => m.id === localProfile.memberId) || state.members[0] || null;
+      }
+      function myPoints() {
+        const me = currentProfile();
+        if (!me) return 0;
+        return leaderboardData().find((m) => m.id === me.id)?.points || 0;
+      }
+      function leaderboardData() {
+        return state.members.map((member) => {
+          let points = 0;
+          let exact = 0;
+          for (const match of state.matches) {
+            const bet = betFor(match.id, member.id);
+            const pts = scoreBet(bet, match);
+            points += pts;
+            if (pts === 3) exact += 1;
+          }
+          return { ...member, points, exact };
+        }).sort((a, b) => b.points - a.points || b.exact - a.exact || a.name.localeCompare(b.name));
+      }
+      function scoreBet(bet, match) {
+        if (!bet || match.homeScore == null || match.awayScore == null) return 0;
+        const exact = bet.score === `${match.homeScore}-${match.awayScore}`;
+        if (exact) return 3;
+        const actual = match.homeScore === match.awayScore ? 'תיקו' : (match.homeScore > match.awayScore ? teamName(match.home) : teamName(match.away));
+        return bet.result === actual ? 1 : 0;
+      }
+      function upcomingMatches() {
+        const limit = nowMs() + 24 * 60 * 60 * 1000;
+        return state.matches.filter((m) => {
+          const t = new Date(m.kickoffAt).getTime();
+          return t > nowMs() && t <= limit;
+        }).sort((a, b) => new Date(a.kickoffAt) - new Date(b.kickoffAt));
+      }
+      function finishedMatches() {
+        return state.matches.filter((m) => m.status === 'finished').sort((a, b) => new Date(b.kickoffAt) - new Date(a.kickoffAt));
+      }
+      function otherGuessMatches() {
+        return [...upcomingMatches(), ...finishedMatches()];
+      }
+      async function cloudLoadState() {
+        const res = await fetch(CLOUD_STATE_URL, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`Cloud state HTTP ${res.status}`);
+        const data = await res.json();
+        data.serverTime = new Date().toISOString();
+        data.bets ||= {};
+        data.activity ||= [];
+        return data;
+      }
+      async function cloudSaveState(nextState) {
+        const clean = JSON.parse(JSON.stringify(nextState));
+        delete clean.serverTime;
+        const res = await fetch(CLOUD_STATE_URL, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(clean),
+        });
+        if (!res.ok) throw new Error(`Cloud save HTTP ${res.status}`);
+        clean.serverTime = new Date().toISOString();
+        return clean;
+      }
+      function cloudNextMemberOrder(s) { return Math.max(0, ...((s.members || []).map((m) => Number(m.order || m.sort_order || 0)))) + 1; }
+      async function cloudApi(path, options = {}) {
+        const body = options.body ? JSON.parse(options.body) : {};
+        const s = await cloudLoadState();
+        if (path === '/api/state') return s;
+        if (path === '/api/join') {
+          if ((body.invite || '') !== (s.group?.invite || 'WC26')) throw new Error('קוד ההזמנה לא נכון');
+          const name = String(body.name || '').trim();
+          if (!name) throw new Error('חסר שם');
+          const member = {
+            id: `u_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`,
+            name,
+            nickname: String(body.nickname || '').trim() || name,
+            publishMode: 'real',
+            avatar: body.avatar || '⚽',
+            order: cloudNextMemberOrder(s),
+          };
+          s.members.push(member);
+          s.activity.unshift({ text: 'שחקן הצטרף', detail: `${name} הצטרף לליגה.`, createdAt: new Date().toISOString() });
+          const saved = await cloudSaveState(s);
+          return { memberId: member.id, memberToken: member.id, state: saved };
+        }
+        if (path === '/api/profile') {
+          const member = (s.members || []).find((m) => m.id === body.memberId);
+          if (!member) throw new Error('שחקן לא נמצא');
+          member.name = String(body.name || member.name).trim();
+          member.nickname = String(body.nickname || member.nickname || member.name).trim();
+          member.publishMode = body.publishMode === 'nickname' ? 'nickname' : 'real';
+          member.avatar = String(body.avatar || member.avatar || '⚽').trim();
+          return await cloudSaveState(s);
+        }
+        if (path === '/api/bet') {
+          const member = (s.members || []).find((m) => m.id === body.memberId);
+          const match = (s.matches || []).find((m) => m.id === body.matchId);
+          if (!member) throw new Error('שחקן לא נמצא');
+          if (!match) throw new Error('משחק לא נמצא');
+          if (match.status === 'finished') throw new Error('המשחק נעול');
+          s.bets ||= {};
+          s.bets[body.matchId] ||= {};
+          s.bets[body.matchId][body.memberId] = { result: body.result, score: body.score, updatedAt: new Date().toISOString() };
+          s.activity.unshift({ text: 'הימור נשמר', detail: `${member.name} עדכן ניחוש.`, createdAt: new Date().toISOString() });
+          return await cloudSaveState(s);
+        }
+        throw new Error(`Unsupported endpoint ${path}`);
+      }
+      async function api(path, options = {}) {
+        if (CLOUD_STATE_URL) return cloudApi(path, options);
+        const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
+        if (localProfile.memberToken) headers['x-member-token'] = localProfile.memberToken;
+        const res = await fetch(path, {
+          headers,
+          cache: 'no-store',
+          ...options,
+        });
+        const text = await res.text();
+        let body = null;
+        try { body = text ? JSON.parse(text) : null; } catch { body = text; }
+        if (!res.ok) throw new Error(body?.error || body || `HTTP ${res.status}`);
+        return body;
+      }
+      function inviteUrl() {
+        const url = new URL(location.href);
+        url.search = '';
+        url.hash = '';
+        url.searchParams.set('join', state.group?.invite || 'WC26');
+        return url.toString();
+      }
+      function renderInvite() {
+        const el = $('inviteUrl');
+        if (el) el.textContent = inviteUrl();
+      }
+      function newMemberId() {
+        return `u_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+      }
+      function shouldShowJoinModal() {
+        return isInviteVisit && !localStorage.getItem(USER_KEY);
+      }
+      function openInviteModal() {
+        renderInvite();
+        $('inviteCopyStatus').textContent = '';
+        openModal('inviteModal');
+      }
+      async function copyInvite() {
+        const url = inviteUrl();
+        await navigator.clipboard.writeText(url);
+        $('inviteCopyStatus').textContent = 'הקישור הועתק ✓';
+      }
+      function whatsappInvite() {
+        const text = `בוא/י להצטרף לליגת הניחושים שלנו במונדיאל: ${inviteUrl()}`;
+        window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+      }
+      async function nativeShare() {
+        const text = 'בוא/י להצטרף לליגת הניחושים שלנו במונדיאל';
+        if (navigator.share) {
+          await navigator.share({ title: 'חברים מונדיאל', text, url: inviteUrl() });
+        } else {
+          await copyInvite();
+        }
+      }
+      async function joinFromInvite() {
+        const name = $('joinName').value.trim();
+        const nickname = $('joinNickname').value.trim() || name;
+        if (!name) {
+          $('joinStatus').textContent = 'צריך להזין שם כדי להצטרף.';
+          return;
+        }
+        const memberId = newMemberId();
+        $('joinStatus').textContent = 'יוצר שחקן...';
+        let joined;
+        try {
+          joined = await api('/api/join', {
+            method: 'POST',
+            body: JSON.stringify({ invite: joinParams.get('join') || state.group?.invite || 'WC26', name, nickname, avatar: '⚽' }),
+          });
+          localProfile.memberId = joined.memberId;
+          localProfile.memberToken = joined.memberToken || '';
+        } catch (err) {
+          // Local development fallback for the old Node server.
+          if (!String(err.message || '').includes('Not found') && !String(err.message || '').includes('HTTP 404')) throw err;
+          const memberId = newMemberId();
+          await api('/api/profile', {
+            method: 'POST',
+            body: JSON.stringify({ memberId, name, nickname, publishMode: 'real', avatar: '⚽' }),
+          });
+          localProfile.memberId = memberId;
+          localProfile.memberToken = '';
+        }
+        localStorage.setItem(USER_KEY, localProfile.memberId);
+        if (localProfile.memberToken) localStorage.setItem(TOKEN_KEY, localProfile.memberToken);
+        closeModal('joinModal');
+        history.replaceState(null, '', location.pathname);
+        await loadState();
+      }
+      function syncUiFromProfile() {
+        const me = currentProfile();
+        const label = me ? displayName(me) : 'שחקן';
+        $('currentUserLabel').textContent = label;
+        $('profileChip').querySelector('.muted').textContent = 'לחץ לשם ולהגדרות';
+        if (localProfile.memberId) localStorage.setItem(USER_KEY, localProfile.memberId);
+        $('profileName').value = me?.name || '';
+        $('profileNickname').value = me?.nickname || '';
+        $('profileAvatar').value = me?.avatar || '⚽';
+        const mode = me?.publishMode || 'real';
+        $('publishModeGroup').querySelectorAll('button').forEach((btn) => btn.classList.toggle('active', btn.dataset.mode === mode));
+      }
+      async function loadState() {
+        $('currentUserLabel').textContent = 'טוען...';
+        try {
+          const fresh = await api('/api/state');
+          Object.assign(state, fresh);
+          if (!localProfile.memberId && !shouldShowJoinModal()) localProfile.memberId = state.members[0]?.id || 'me';
+          syncUiFromProfile();
+          render();
+          settingsDirty = false;
+          if (shouldShowJoinModal()) openModal('joinModal');
+        } catch (err) {
+          console.error(err);
+          alert('לא הצלחתי לטעון את הנתונים מהשרת: ' + err.message);
+        }
+      }
+      function renderStats() {
+        $('heroUpcoming').textContent = fmt.format(upcomingMatches().length);
+        $('heroPoints').textContent = fmt.format(myPoints());
+        $('heroFinished').textContent = fmt.format(finishedMatches().length);
+        $('heroPlayers').textContent = fmt.format(state.members.length);
+      }
+      function cardStateClass(match, bet) {
+        const picked = !!bet;
+        const status = match.status === 'live' ? ' live' : '';
+        return `${picked ? 'picked' : ''}${status}`;
+      }
+      function renderUpcomingCard(match) {
+        const bet = betFor(match.id);
+        const homeName = teamName(match.home);
+        const awayName = teamName(match.away);
+        const dateText = new Date(match.kickoffAt).toLocaleDateString('he-IL', { weekday: 'short', day: 'numeric', month: 'short' });
+        const timeText = new Date(match.kickoffAt).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' });
+        return `
+          <article class="match ${cardStateClass(match, bet)}" data-match-card="${match.id}">
+            <div class="matchHeader">
+              <span class="pill blue">${dateText} · ${timeText}</span>
+            </div>
+            <div class="matchMetaRow">
+              <span>${match.venue}</span>
+            </div>
+            <div class="matchTeams">
+              <div class="teamBlock teamPick ${bet?.result === homeName ? 'active' : ''}" data-pick="${match.id}" data-result="${homeName}" data-long-score="${match.id}" data-side="home">
+                <div class="teamBadge">${teamFlag(match.home)}</div>
+                <div class="teamText">
+                  <strong>${teamShort(match.home)}</strong>
+                  <small>${homeName}</small>
+                </div>
+              </div>
+              <div class="vsOrb drawPick ${bet?.result === 'תיקו' ? 'active' : ''}" data-pick="${match.id}" data-result="תיקו">VS</div>
+              <div class="teamBlock teamPick ${bet?.result === awayName ? 'active' : ''}" style="justify-content:flex-end; text-align:left;" data-pick="${match.id}" data-result="${awayName}" data-long-score="${match.id}" data-side="away">
+                <div class="teamText" style="text-align:left;">
+                  <strong>${teamShort(match.away)}</strong>
+                  <small>${awayName}</small>
+                </div>
+                <div class="teamBadge">${teamFlag(match.away)}</div>
+              </div>
+            </div>
+            <div class="pickSummary">
+              <span class="pickHint">לחיצה על קבוצה בוחרת מנצחת · לחיצה על VS בוחרת תיקו · לחיצה ארוכה על קבוצה פותחת תוצאה</span>
+              <span class="pill ${bet ? 'green' : ''}">${bet ? `${bet.result}, ${bet.score}` : 'לחץ לבחירה'}</span>
+            </div>
+          </article>
+        `;
+      }
+      function renderUpcoming() {
+        $('upcomingList').innerHTML = upcomingMatches().length
+          ? upcomingMatches().map(renderUpcomingCard).join('')
+          : '<div class="legend"><p>אין משחקים ב־24 השעות הקרובות.</p></div>';
+      }
+      function renderGuessPool() {
+        const rows = otherGuessMatches();
+        $('guessPool').innerHTML = rows.length ? rows.map((match) => {
+          const bets = state.members.map((m) => ({ member: m, bet: betFor(match.id, m.id) })).filter((x) => x.bet);
+          return `
+            <div class="legend">
+              <div class="choiceRow">
+                <strong>${teamShort(match.home)} · ${teamShort(match.away)}</strong>
+                <span class="pill">${match.status === 'finished' ? 'סגור' : 'פתוח'}</span>
+              </div>
+              <p style="margin-top:8px; line-height:1.55">
+                ${bets.length ? bets.map((x) => `${displayName(x.member)}: ${x.bet.result}, ${x.bet.score}`).join(' · ') : 'אין ניחושים עדיין'}
+              </p>
+            </div>
+          `;
+        }).join('') : '<div class="legend"><p>עדיין אין ניחושים להצגה.</p></div>';
+      }
+      function renderFinished() {
+        $('finishedList').innerHTML = finishedMatches().length ? finishedMatches().map((match) => {
+          const actual = match.homeScore === match.awayScore ? 'תיקו' : (match.homeScore > match.awayScore ? teamName(match.home) : teamName(match.away));
+          const homeName = teamName(match.home);
+          const awayName = teamName(match.away);
+          return `
+            <div class="compactResult">
+              <div class="names">
+                <strong>${teamShort(match.home)} ${match.homeScore}-${match.awayScore} ${teamShort(match.away)}</strong>
+                <span>${homeName} · ${awayName} · ${match.venue}</span>
+              </div>
+              <span class="pill green">${actual}</span>
+            </div>
+          `;
+        }).join('') : '<div class="legend"><p>עדיין אין משחקים שהסתיימו.</p></div>';
+      }
+      function renderLeaderboard() {
+        $('leaderboard').innerHTML = leaderboardData().map((m, i) => `
+          <div class="player">
+            <div class="leaderRow">
+              <div class="avatar">${m.avatar}</div>
+              <div>
+                <strong>${i + 1}. ${displayName(m)}</strong>
+                <div class="muted">${m.publishMode === 'nickname' ? 'מוצג בכינוי' : 'מוצג בשם אמיתי'}</div>
+              </div>
+            </div>
+            <div class="row" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; justify-content:flex-end;">
+              <span class="pill blue">${m.points} נק׳</span>
+              <span class="pill green">${m.exact} מדויקות</span>
+            </div>
+          </div>
+        `).join('');
+      }
+      function render() {
+        renderStats();
+        renderUpcoming();
+        renderGuessPool();
+        renderFinished();
+        renderLeaderboard();
+        renderInvite();
+      }
+      async function setPrediction(matchId, result) {
+        const match = state.matches.find((m) => m.id === matchId);
+        if (!match) return;
+        if (!isBettable(match)) return;
+        const homeName = teamName(match.home);
+        const awayName = teamName(match.away);
+        const bet = betFor(matchId);
+        const currentScore = bet ? parseGoals(bet.score) : { h: 0, a: 0 };
+        const normalized = result === homeName ? homeName : result === awayName ? awayName : 'תיקו';
+        let nextScore = currentScore;
+        if (normalized === 'תיקו' && currentScore.h !== currentScore.a) nextScore = { h: 1, a: 1 };
+        if (normalized === homeName && currentScore.h <= currentScore.a) nextScore = { h: 1, a: 0 };
+        if (normalized === awayName && currentScore.a <= currentScore.h) nextScore = { h: 0, a: 1 };
+        const score = `${nextScore.h}-${nextScore.a}`;
+        try {
+          await api('/api/bet', {
+            method: 'POST',
+            body: JSON.stringify({ memberId: localProfile.memberId, matchId, result: normalized, score }),
+          });
+        } catch (err) {
+          alert('כדי לשמור ניחוש צריך להיכנס דרך קישור הזמנה וליצור שחקן אישי.');
+          throw err;
+        }
+        await loadState();
+      }
+      async function saveScore(matchId, home, away) {
+        const match = state.matches.find((m) => m.id === matchId);
+        if (!match) return;
+        if (!isBettable(match)) return;
+        const homeName = teamName(match.home);
+        const awayName = teamName(match.away);
+        const result = home === away ? 'תיקו' : home > away ? homeName : awayName;
+        try {
+          await api('/api/bet', {
+            method: 'POST',
+            body: JSON.stringify({ memberId: localProfile.memberId, matchId, result, score: `${home}-${away}` }),
+          });
+        } catch (err) {
+          alert('כדי לשמור תוצאה צריך להיכנס דרך קישור הזמנה וליצור שחקן אישי.');
+          throw err;
+        }
+        await loadState();
+      }
+      function openScoreModal(matchId) {
+        const match = state.matches.find((m) => m.id === matchId);
+        if (!match) return;
+        activeScoreMatchId = matchId;
+        const bet = betFor(matchId);
+        const goals = bet ? parseGoals(bet.score) : { h: 0, a: 0 };
+        $('scoreModalTitle').textContent = `${teamName(match.home)} מול ${teamName(match.away)}`;
+        $('scoreHomeLabel').textContent = `${teamName(match.home)} גולים`;
+        $('scoreAwayLabel').textContent = `${teamName(match.away)} גולים`;
+        $('scoreHomeInput').value = goals.h;
+        $('scoreAwayInput').value = goals.a;
+        openModal('scoreModal');
+        setTimeout(() => $('scoreHomeInput').focus(), 60);
+      }
+      function scheduleScoreSave() {
+        if (!activeScoreMatchId) return;
+        clearTimeout(scoreSaveTimer);
+        scoreSaveTimer = setTimeout(async () => {
+          const home = Number($('scoreHomeInput').value || 0);
+          const away = Number($('scoreAwayInput').value || 0);
+          await saveScore(activeScoreMatchId, home, away);
+        }, 250);
+      }
+      async function saveProfile() {
+        const me = currentProfile();
+        const memberId = localProfile.memberId || me?.id || newMemberId();
+        const name = $('profileName').value.trim() || 'Chen';
+        const nickname = $('profileNickname').value.trim() || name;
+        const publishMode = $('publishModeGroup').querySelector('button.active')?.dataset.mode || 'real';
+        const avatar = $('profileAvatar').value.trim() || '⚽';
+        localProfile.memberId = memberId;
+        localStorage.setItem(USER_KEY, memberId);
+        try {
+          await api('/api/profile', {
+            method: 'POST',
+            body: JSON.stringify({ memberId, name, nickname, publishMode, avatar }),
+          });
+        } catch (err) {
+          alert('כדי לערוך פרופיל בענן צריך להיכנס דרך קישור הזמנה וליצור שחקן אישי.');
+          throw err;
+        }
+        settingsDirty = false;
+        await loadState();
+      }
+      function openModal(id) { $(id).classList.add('open'); $(id).setAttribute('aria-hidden', 'false'); }
+      function closeModal(id) { $(id).classList.remove('open'); $(id).setAttribute('aria-hidden', 'true'); }
+      function setupEvents() {
+        document.addEventListener('click', async (e) => {
+          const pick = e.target.closest('[data-pick]');
+          if (pick) {
+            if (longPressFired) { longPressFired = false; return; }
+            return setPrediction(pick.dataset.pick, pick.dataset.result);
+          }
+
+          const nav = e.target.closest('[data-nav]');
+          if (nav) {
+            document.querySelector(nav.dataset.nav)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            document.querySelectorAll('.navBtn[data-nav]').forEach((btn) => btn.classList.remove('active'));
+            nav.classList.add('active');
+            return;
+          }
+
+          const close = e.target.closest('[data-close]');
+          if (close) return closeModal(close.dataset.close);
+
+          if (e.target.id === 'profileChip' || e.target.closest('#profileChip') || e.target.id === 'openSettingsBtn' || e.target.id === 'navSettings') {
+            openModal('settingsModal');
+            return;
+          }
+          if (e.target.id === 'openLeaderboardBtn' || e.target.id === 'openLeaderboardBtn2' || e.target.id === 'navLeaderboard') {
+            openModal('leaderModal');
+            return;
+          }
+          if (e.target.id === 'openInviteBtn' || e.target.id === 'openInviteBtn2' || e.target.id === 'navInvite') {
+            openInviteModal();
+            return;
+          }
+        });
+
+        document.addEventListener('input', (e) => {
+          if (e.target.id === 'scoreHomeInput' || e.target.id === 'scoreAwayInput') {
+            scheduleScoreSave();
+          }
+          if (e.target.id === 'profileName' || e.target.id === 'profileNickname' || e.target.id === 'profileAvatar') {
+            settingsDirty = true;
+          }
+        });
+
+        document.addEventListener('pointerdown', (e) => {
+          const target = e.target.closest('[data-long-score]');
+          if (!target) return;
+          clearTimeout(longPressTimer);
+          longPressFired = false;
+          longPressTimer = setTimeout(() => {
+            longPressFired = true;
+            openScoreModal(target.dataset.longScore);
+          }, 520);
+        });
+        ['pointerup', 'pointercancel', 'pointerleave'].forEach((eventName) => {
+          document.addEventListener(eventName, () => clearTimeout(longPressTimer));
+        });
+        document.addEventListener('contextmenu', (e) => {
+          if (e.target.closest('[data-long-score]')) e.preventDefault();
+        });
+
+        $('publishModeGroup').addEventListener('click', (e) => {
+          const btn = e.target.closest('button[data-mode]');
+          if (!btn) return;
+          $('publishModeGroup').querySelectorAll('button').forEach((x) => x.classList.toggle('active', x === btn));
+          settingsDirty = true;
+        });
+
+        $('saveProfileBtn').addEventListener('click', saveProfile);
+        $('copyInviteBtn').addEventListener('click', copyInvite);
+        $('whatsappInviteBtn').addEventListener('click', whatsappInvite);
+        $('nativeShareBtn').addEventListener('click', nativeShare);
+        $('joinCreateBtn').addEventListener('click', joinFromInvite);
+        $('joinName').addEventListener('keydown', (e) => { if (e.key === 'Enter') joinFromInvite(); });
+      }
+
+      setupEvents();
+      loadState();
+    </script>
+  </body>
+</html>
