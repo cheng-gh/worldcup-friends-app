@@ -238,6 +238,14 @@
         direction: ltr; text-align: left; word-break: break-all; padding: 12px; border-radius: 14px;
         background: rgba(8,17,29,0.72); border: 1px solid var(--line); color: #dfe9ff; font-size: .9rem;
       }
+      .livePanel { border-color: rgba(255,93,93,.35); box-shadow: 0 0 22px rgba(255,93,93,.12); }
+      .liveList { display: grid; gap: 10px; }
+      .liveCard { border: 1px solid rgba(255,93,93,.28); background: linear-gradient(135deg, rgba(255,93,93,.13), rgba(255,255,255,.04)); border-radius: 18px; padding: 12px; }
+      .liveScore { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:8px; }
+      .scoreBig { direction:ltr; font-size:1.65rem; font-weight:900; color:#fff; letter-spacing:.04em; }
+      .liveDot { width:9px; height:9px; border-radius:50%; background:#ff5d5d; display:inline-block; box-shadow:0 0 0 6px rgba(255,93,93,.13); animation:pulse 1.3s infinite; }
+      .liveSource { color: var(--muted); font-size:.82rem; margin-top:8px; line-height:1.45; }
+      @keyframes pulse { 0%,100%{transform:scale(1);opacity:1} 50%{transform:scale(1.25);opacity:.65} }
       .topGlow { border-radius: 999px; padding: 6px 10px; background: rgba(97,211,157,0.12); color: #c4f8e0; border: 1px solid rgba(97,211,157,0.18); font-size: .82rem; }
       .hidden { display: none !important; }
       .layout.twoCol { display: grid; gap: 12px; }
@@ -283,12 +291,24 @@
       <section class="grid heroBoxes" aria-label="סיכום מהיר">
         <div class="heroBox"><div class="label">משחקים קרובים</div><div class="value" id="heroUpcoming">0</div><div class="note">ב־24 השעות הקרובות</div></div>
         <div class="heroBox"><div class="label">הנקודות שלך</div><div class="value" id="heroPoints">0</div><div class="note">מהניחושים שכבר נסגרו</div></div>
-        <div class="heroBox"><div class="label">משחקים שהסתיימו</div><div class="value" id="heroFinished">0</div><div class="note">עם תוצאות וניקוד</div></div>
+        <div class="heroBox"><div class="label">בלייב עכשיו</div><div class="value" id="heroLive">0</div><div class="note" id="heroLiveNote">מתעדכן כל 30 שנ׳</div></div>
         <div class="heroBox"><div class="label">שחקנים בקבוצה</div><div class="value" id="heroPlayers">0</div><div class="note">כולם על אותו לוח</div></div>
       </section>
 
       <div class="layout twoCol">
         <main class="grid">
+          <section class="card livePanel" id="liveSection">
+            <div class="sectionTitle">
+              <div>
+                <h2>תוצאות לייב</h2>
+                <small>משחקים שהתחילו מתעדכנים אוטומטית — בלי לרענן את הדף</small>
+              </div>
+              <span class="pill" id="liveUpdateBadge">בודק מקור חי...</span>
+            </div>
+            <div class="liveList" id="liveList"></div>
+            <div class="liveSource" id="liveSourceText">מקור חי: מסונכרן מהענן של האפליקציה. אם מקור live חיצוני זמין, התוצאה תתעדכן אוטומטית.</div>
+          </section>
+
           <section class="card" id="upcomingSection">
             <div class="sectionTitle">
               <div>
@@ -515,6 +535,7 @@
       const USER_KEY = 'worldcup-friends-current-user';
       const TOKEN_KEY = 'worldcup-friends-member-token';
       const CLOUD_STATE_URL = 'https://crudcrud.com/api/506e81a436d34e9fbe1c3d9aae2c71c4/states/6a2dac1aee62c203e85729f4';
+      const LIVE_SCORES_URL = 'https://worldcup26.ir/get/games';
       const state = {
         group: { invite: 'WC26' },
         members: [],
@@ -533,6 +554,8 @@
       let settingsDirty = false;
       let activeScoreMatchId = null;
       let scoreSaveTimer = null;
+      let livePollTimer = null;
+      let liveRefreshInFlight = false;
       let longPressTimer = null;
       let longPressFired = false;
       const $ = (id) => document.getElementById(id);
@@ -659,6 +682,18 @@
         return ({ scheduled: 'פתוח', live: 'חי', finished: 'הסתיים' }[status]) || status;
       }
       function nowMs() { return state.serverTime ? new Date(state.serverTime).getTime() : Date.now(); }
+      function matchEndMs(match) { return new Date(match.kickoffAt).getTime() + 115 * 60 * 1000; }
+      function effectiveStatus(match) {
+        if (match.status === 'finished') return 'finished';
+        const t = new Date(match.kickoffAt).getTime();
+        const now = nowMs();
+        if (match.status === 'live' || (now >= t && now <= matchEndMs(match))) return 'live';
+        return 'scheduled';
+      }
+      function liveMinute(match) {
+        const mins = Math.max(1, Math.floor((nowMs() - new Date(match.kickoffAt).getTime()) / 60000));
+        return Math.min(120, mins);
+      }
       function parseGoals(score) {
         const [h, a] = String(score || '').split('-').map((n) => Number(n));
         return { h: Number.isFinite(h) ? h : 0, a: Number.isFinite(a) ? a : 0 };
@@ -673,7 +708,7 @@
       function betFor(matchId, memberId = localProfile.memberId) {
         return state.bets?.[matchId]?.[memberId] || null;
       }
-      function isBettable(match) { return match.status !== 'finished'; }
+      function isBettable(match) { return effectiveStatus(match) === 'scheduled'; }
       function displayName(member) {
         if (!member) return '—';
         if ((member.publishMode || 'real') === 'nickname') return member.nickname || member.name;
@@ -707,11 +742,14 @@
         const actual = match.homeScore === match.awayScore ? 'תיקו' : (match.homeScore > match.awayScore ? teamName(match.home) : teamName(match.away));
         return bet.result === actual ? 1 : 0;
       }
+      function liveMatches() {
+        return state.matches.filter((m) => effectiveStatus(m) === 'live').sort((a, b) => new Date(a.kickoffAt) - new Date(b.kickoffAt));
+      }
       function upcomingMatches() {
         const limit = nowMs() + 24 * 60 * 60 * 1000;
         return state.matches.filter((m) => {
           const t = new Date(m.kickoffAt).getTime();
-          return t > nowMs() && t <= limit;
+          return effectiveStatus(m) === 'scheduled' && t > nowMs() && t <= limit;
         }).sort((a, b) => new Date(a.kickoffAt) - new Date(b.kickoffAt));
       }
       function finishedMatches() {
@@ -887,8 +925,64 @@
         const mode = me?.publishMode || 'real';
         $('publishModeGroup').querySelectorAll('button').forEach((btn) => btn.classList.toggle('active', btn.dataset.mode === mode));
       }
-      async function loadState() {
-        $('currentUserLabel').textContent = 'טוען...';
+      function mapExternalGameToMatch(game) {
+        const id = game.id || game.matchNumber || game.match_number;
+        if (!id) return null;
+        const homeScore = Number(game.home_score ?? game.homeScore ?? game.homeGoals ?? 0);
+        const awayScore = Number(game.away_score ?? game.awayScore ?? game.awayGoals ?? 0);
+        const elapsed = String(game.time_elapsed ?? game.status ?? '').toLowerCase();
+        const finished = String(game.finished ?? '').toLowerCase() === 'true' || elapsed.includes('finished') || elapsed === 'ft';
+        const live = !finished && elapsed && !elapsed.includes('notstarted') && !elapsed.includes('scheduled');
+        return { id: `m${id}`, homeScore, awayScore, status: finished ? 'finished' : (live ? 'live' : 'scheduled') };
+      }
+      async function refreshLiveScores() {
+        if (!LIVE_SCORES_URL || liveRefreshInFlight) return false;
+        liveRefreshInFlight = true;
+        try {
+          const res = await fetch(LIVE_SCORES_URL, { cache: 'no-store' });
+          if (!res.ok) throw new Error(`live HTTP ${res.status}`);
+          const payload = await res.json();
+          const games = Array.isArray(payload) ? payload : (payload.games || payload.data || []);
+          let changed = false;
+          for (const game of games) {
+            const update = mapExternalGameToMatch(game);
+            if (!update) continue;
+            const match = state.matches.find((m) => m.id === update.id);
+            if (!match) continue;
+            if (match.status !== update.status || match.homeScore !== update.homeScore || match.awayScore !== update.awayScore) {
+              match.status = update.status;
+              match.homeScore = update.homeScore;
+              match.awayScore = update.awayScore;
+              changed = true;
+            }
+          }
+          if (changed) {
+            state.activity.unshift({ text: 'תוצאה חיה עודכנה', detail: 'התוצאות עודכנו ממקור live חיצוני.', createdAt: new Date().toISOString() });
+            await cloudSaveState(state);
+          }
+          $('liveUpdateBadge').textContent = 'עודכן עכשיו';
+          return changed;
+        } catch (err) {
+          $('liveUpdateBadge').textContent = 'סנכרון ענן';
+          console.info('Live score source unavailable, using app cloud state only:', err.message);
+          return false;
+        } finally {
+          liveRefreshInFlight = false;
+        }
+      }
+      function startLivePolling() {
+        if (livePollTimer) clearInterval(livePollTimer);
+        livePollTimer = setInterval(async () => {
+          try {
+            await refreshLiveScores();
+            await loadState(true);
+          } catch (err) {
+            console.warn('live poll failed', err);
+          }
+        }, 30000);
+      }
+      async function loadState(silent = false) {
+        if (!silent) $('currentUserLabel').textContent = 'טוען...';
         try {
           const fresh = await api('/api/state');
           Object.assign(state, fresh);
@@ -899,18 +993,19 @@
           if (shouldShowJoinModal()) openModal('joinModal');
         } catch (err) {
           console.error(err);
-          alert('לא הצלחתי לטעון את הנתונים מהשרת: ' + err.message);
+          if (!silent) alert('לא הצלחתי לטעון את הנתונים מהשרת: ' + err.message);
         }
       }
       function renderStats() {
         $('heroUpcoming').textContent = fmt.format(upcomingMatches().length);
         $('heroPoints').textContent = fmt.format(myPoints());
-        $('heroFinished').textContent = fmt.format(finishedMatches().length);
+        $('heroLive').textContent = fmt.format(liveMatches().length);
+        $('heroLiveNote').textContent = liveMatches().length ? 'משחק פעיל עכשיו' : 'מתעדכן כל 30 שנ׳';
         $('heroPlayers').textContent = fmt.format(state.members.length);
       }
       function cardStateClass(match, bet) {
         const picked = !!bet;
-        const status = match.status === 'live' ? ' live' : '';
+        const status = effectiveStatus(match) === 'live' ? ' live' : '';
         return `${picked ? 'picked' : ''}${status}`;
       }
       function renderUpcomingCard(match) {
@@ -922,7 +1017,8 @@
         return `
           <article class="match ${cardStateClass(match, bet)}" data-match-card="${match.id}">
             <div class="matchHeader">
-              <span class="pill blue">${dateText} · ${timeText}</span>
+              <span class="pill ${effectiveStatus(match) === 'live' ? 'red' : 'blue'}">${effectiveStatus(match) === 'live' ? `🔴 חי · דקה ${liveMinute(match)}` : `${dateText} · ${timeText}`}</span>
+              ${effectiveStatus(match) === 'live' ? `<span class="scoreBig">${match.homeScore ?? 0}-${match.awayScore ?? 0}</span>` : ''}
             </div>
             <div class="matchMetaRow">
               <span>${match.venue}</span>
@@ -950,6 +1046,27 @@
             </div>
           </article>
         `;
+      }
+      function renderLive() {
+        const rows = liveMatches();
+        $('liveList').innerHTML = rows.length ? rows.map((match) => {
+          const homeName = teamName(match.home);
+          const awayName = teamName(match.away);
+          return `
+            <div class="liveCard">
+              <div class="choiceRow">
+                <strong><span class="liveDot"></span> ${homeName} נגד ${awayName}</strong>
+                <span class="pill red">דקה ${liveMinute(match)}</span>
+              </div>
+              <div class="liveScore">
+                <span>${teamFlag(match.home)} ${teamShort(match.home)}</span>
+                <span class="scoreBig">${match.homeScore ?? 0}-${match.awayScore ?? 0}</span>
+                <span>${teamShort(match.away)} ${teamFlag(match.away)}</span>
+              </div>
+              <div class="muted" style="font-size:.84rem; margin-top:6px">${match.venue}</div>
+            </div>
+          `;
+        }).join('') : '<div class="legend"><p>אין משחק פעיל כרגע. כשמשחק יתחיל, הוא יקפוץ לכאן עם תוצאה חיה.</p></div>';
       }
       function renderUpcoming() {
         $('upcomingList').innerHTML = upcomingMatches().length
@@ -1008,6 +1125,7 @@
       }
       function render() {
         renderStats();
+        renderLive();
         renderUpcoming();
         renderGuessPool();
         renderFinished();
