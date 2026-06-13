@@ -514,7 +514,7 @@
     <script>
       const USER_KEY = 'worldcup-friends-current-user';
       const TOKEN_KEY = 'worldcup-friends-member-token';
-      const CLOUD_STATE_URL = 'https://jsonblob.com/api/jsonBlob/019ec260-28f8-7d49-b55c-bd0395ee689c';
+      const CLOUD_STATE_URL = 'https://crudcrud.com/api/506e81a436d34e9fbe1c3d9aae2c71c4/states/6a2dac1aee62c203e85729f4';
       const state = {
         group: { invite: 'WC26' },
         members: [],
@@ -723,7 +723,8 @@
       async function cloudLoadState() {
         const res = await fetch(CLOUD_STATE_URL, { cache: 'no-store' });
         if (!res.ok) throw new Error(`Cloud state HTTP ${res.status}`);
-        const data = await res.json();
+        const record = await res.json();
+        const data = record.state || record;
         data.serverTime = new Date().toISOString();
         data.bets ||= {};
         data.activity ||= [];
@@ -735,7 +736,7 @@
         const res = await fetch(CLOUD_STATE_URL, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(clean),
+          body: JSON.stringify({ state: clean }),
         });
         if (!res.ok) throw new Error(`Cloud save HTTP ${res.status}`);
         clean.serverTime = new Date().toISOString();
