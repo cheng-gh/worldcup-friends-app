@@ -928,11 +928,11 @@
       function mapExternalGameToMatch(game) {
         const id = game.id || game.matchNumber || game.match_number;
         if (!id) return null;
-        const homeScore = Number(game.home_score ?? game.homeScore ?? game.homeGoals ?? 0);
-        const awayScore = Number(game.away_score ?? game.awayScore ?? game.awayGoals ?? 0);
         const elapsed = String(game.time_elapsed ?? game.status ?? '').toLowerCase();
         const finished = String(game.finished ?? '').toLowerCase() === 'true' || elapsed.includes('finished') || elapsed === 'ft';
         const live = !finished && elapsed && !elapsed.includes('notstarted') && !elapsed.includes('scheduled');
+        const homeScore = (live || finished) ? Number(game.home_score ?? game.homeScore ?? game.homeGoals ?? 0) : null;
+        const awayScore = (live || finished) ? Number(game.away_score ?? game.awayScore ?? game.awayGoals ?? 0) : null;
         return { id: `m${id}`, homeScore, awayScore, status: finished ? 'finished' : (live ? 'live' : 'scheduled') };
       }
       async function refreshLiveScores() {
